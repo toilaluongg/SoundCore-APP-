@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only | Copyright (C) 2026 toilaluongg -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liberty Control</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="glow" aria-hidden="true"></div>
+<aside>
+  <header>
+    <h1 id="name">Liberty 4 Pro</h1>
+    <p id="status" role="status">Đang tìm tai nghe</p>
+  </header>
+  <nav aria-label="Các mục">
+    <button data-view="sound">Âm thanh</button>
+    <button data-view="eq">Equalizer</button>
+    <button data-view="smart">Thông minh</button>
+    <button data-view="touch">Thao tác chạm</button>
+    <button data-view="devices">Kết nối</button>
+    <button data-view="log">Nhật ký nghe</button>
+    <button data-view="more">Cài đặt</button>
+  </nav>
+  <div id="power"><dl id="battery" aria-label="Pin"></dl><p id="forecast"></p></div>
+</aside>
+
+<main>
+  <div id="empty" hidden><h2></h2><p></p></div>
+
+  <section data-page="sound">
+    <div class="ambient">
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <h2 id="modeTitle"></h2>
+      <p id="modeHint"></p>
+      <div class="scale">
+        <input id="level" type="range" min="1" max="11" step="1" aria-label="Mức chống ồn và xuyên âm">
+        <div class="ends"><span>Chống ồn</span><span>Bình thường</span><span>Xuyên âm</span></div>
+      </div>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Chế độ"></div>
+      <p id="miniInfo"></p>
+    </div>
+    <div class="scenesHead"><h3>Cảnh</h3><span class="open"><button id="openStage" type="button" class="primary">Mở Sân khấu</button> <button id="openMini" type="button">Mở cửa sổ mini</button></span></div>
+    <div class="chips" id="scenes"></div>
+    <p class="note" id="scenesHint">Lưu chế độ, EQ và âm thanh không gian hiện tại thành một cảnh để bật lại bằng một lần bấm.</p>
+    <form id="saveScene" class="inline">
+      <input id="sceneName" maxlength="40" placeholder="Tên cảnh, ví dụ Làm việc" aria-label="Tên cảnh" required>
+      <button class="primary">Lưu cảnh hiện tại</button>
+    </form>
+    <h3 class="full">Tùy chọn</h3>
+    <div class="rows">
+      <label class="row"><span>Giảm tiếng gió<small>Bớt ù khi ra ngoài trời có gió</small></span><input type="checkbox" class="switch" data-bool="wind"></label>
+      <label class="row"><span>Tự chỉnh theo áp suất khi bay<small>Dùng khi ở chế độ Máy bay</small></span><input type="checkbox" class="switch" data-bool="airplaneAuto"></label>
+    </div>
+    <h3>Âm thanh không gian</h3>
+    <div class="rows">
+      <label class="row"><span>Bật âm thanh không gian<small>Đổi EQ hoặc HearID sẽ tắt mục này</small></span><input type="checkbox" class="switch" id="spatialOn"></label>
+      <label class="row"><span>Kiểu</span><select id="spatialTracking"><option value="1">Cố định</option><option value="2">Theo chuyển động đầu</option></select></label>
+      <label class="row"><span>Nội dung</span><select id="spatialMode"><option value="0">Nhạc</option><option value="1">Podcast</option><option value="2">Phim</option><option value="3">Game</option></select></label>
+    </div>
+  </section>
+
+  <section data-page="eq">
+    <div class="head"><h2>Equalizer</h2><p id="eqName"></p></div>
+    <div class="eq">
+      <svg id="curve" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><path class="zero" d="M0 120H800"/><path class="fill"/><path class="line"/></svg>
+      <div id="bands"></div>
+    </div>
+    <form id="save" class="inline">
+      <input id="profileName" maxlength="40" placeholder="Tên cấu hình của bạn" aria-label="Tên cấu hình" required>
+      <button class="primary">Lưu cấu hình</button>
+      <button type="button" id="flat">Về 0 dB</button>
+      <button type="button" id="songEq">EQ theo bài đang phát</button>
+      <button type="button" id="openTaste">Dò EQ hợp gu</button>
+      <button type="button" id="openBlind">Nghe thử mù A/B</button>
+    </form>
+    <div id="profilesBox"><h3>Của bạn</h3><div class="chips" id="profiles"></div></div>
+    <h3>Có sẵn</h3>
+    <div class="chips" id="presets"></div>
+    <h3>HearID</h3>
+    <div class="rows"><label class="row"><span>Dùng kết quả đo thính lực<small id="hearHint"></small></span><input type="checkbox" class="switch" id="hearId"></label></div>
+  </section>
+
+  <section data-page="smart">
+    <div class="head"><h2>Thông minh</h2><p id="nowPlaying"></p></div>
+    <div class="rows">
+      <label class="row"><span>Nhạc dừng thì xuyên âm<small>Phát lại thì trả về chế độ chống ồn trước đó</small></span><input type="checkbox" class="switch" data-flag="follow"></label>
+      <label class="row"><span>Chờ trước khi xuyên âm<small id="pauseText"></small></span><input type="range" id="pauseAfter" min="0" max="10" step="1"></label>
+      <label class="row"><span>Chạy nền khi đóng cửa sổ<small>Cần bật nếu muốn các mục tự động chạy cả khi không mở ứng dụng</small></span><input type="checkbox" class="switch" data-flag="background"></label>
+    </div>
+    <h3>Hẹn giờ ngủ</h3>
+    <div class="rows"><div class="row"><span id="sleepText"></span><button id="sleepStop" type="button">Hủy</button></div></div>
+    <div class="inline" id="sleepPick"></div>
+    <p class="note">Phút cuối âm lượng nhỏ dần, sau đó nhạc dừng và âm lượng trở về như cũ. Tự chỉnh âm lượng trong lúc đó sẽ hủy hẹn giờ.</p>
+    <h3>Âm nền tập trung</h3>
+    <div class="inline" id="sounds" role="group" aria-label="Âm nền"></div>
+    <label class="soundVolume">Âm lượng âm nền<input type="range" id="soundVolume" min="0" max="100" value="50"></label>
+    <p class="note">Âm thanh được tạo ngay trên máy và phát chung với nhạc của bạn. Đóng cửa sổ thì âm nền dừng.</p>
+    <h3>Lịch cảnh</h3>
+    <div class="rows" id="schedule"></div>
+    <form id="addSchedule" class="inline"><input type="time" id="scheduleTime" aria-label="Giờ" value="22:00" required><select id="scheduleScene" aria-label="Cảnh"></select><button class="primary">Thêm</button></form>
+    <p class="note" id="scheduleHint"></p>
+    <h3>Đổi cảnh theo ứng dụng</h3>
+    <div class="rows" id="rules"></div>
+    <form id="addRule" class="inline"><select id="ruleApp" aria-label="Ứng dụng"></select><select id="ruleScene" aria-label="Cảnh"></select><button class="primary">Thêm</button></form>
+    <p class="note" id="rulesHint"></p>
+  </section>
+
+  <section data-page="log">
+    <div class="head"><h2>Nhật ký nghe</h2><p id="weekTotal"></p></div>
+    <dl id="days"></dl>
+    <h3>7 ngày qua theo chế độ</h3>
+    <dl id="byMode"></dl>
+    <p class="note">Chỉ tính lúc ứng dụng đang chạy và Windows phát tiếng ra tai nghe này. Dữ liệu nằm trên máy bạn, giữ 30 ngày.</p>
+    <button id="clearLog" type="button">Xóa nhật ký</button>
+  </section>
+
+  <section data-page="touch">
+    <div class="head"><h2>Thao tác chạm</h2>
+      <div class="seg" id="wearing" role="radiogroup" aria-label="Áp dụng khi">
+        <button role="radio" data-w="both">Đeo hai tai</button><button role="radio" data-w="single">Đeo một tai</button>
+      </div>
+    </div>
+    <table id="buttons"><thead><tr><th scope="col">Thao tác</th><th scope="col">Tai trái</th><th scope="col">Tai phải</th></tr></thead><tbody></tbody></table>
+    <h3>Các chế độ khi chuyển bằng thao tác chạm</h3>
+    <div class="rows" id="cycle"></div>
+    <p class="note">Cần chọn ít nhất hai chế độ.</p>
+    <button id="reset">Đặt lại thao tác mặc định</button>
+  </section>
+
+  <section data-page="devices">
+    <div class="head"><h2>Kết nối</h2></div>
+    <div class="rows">
+      <label class="row"><span>Kết nối hai thiết bị<small>Tắt đi có thể làm một thiết bị bị ngắt</small></span><input type="checkbox" class="switch" data-bool="dual" data-confirm="Đổi kết nối hai thiết bị? Tai nghe có thể ngắt một thiết bị đang nối."></label>
+      <label class="row"><span>LDAC<small>Âm thanh độ phân giải cao cho thiết bị hỗ trợ; tai nghe sẽ kết nối lại</small></span><input type="checkbox" class="switch" data-bool="ldac" data-confirm="Đổi LDAC? Tai nghe sẽ ngắt rồi kết nối lại."></label>
+    </div>
+    <h3>Thiết bị đã ghép</h3>
+    <div class="rows" id="hosts"></div>
+  </section>
+
+  <section data-page="more">
+    <div class="head"><h2>Cài đặt</h2></div>
+    <h3>Tai nghe</h3>
+    <div class="rows">
+      <label class="row"><span>Nhận biết đeo tai<small>Tự dừng nhạc khi tháo tai nghe</small></span><input type="checkbox" class="switch" data-bool="wear"></label>
+      <label class="row"><span>Báo pin yếu</span><input type="checkbox" class="switch" data-bool="lowBattery"></label>
+      <label class="row"><span>Bù rò âm<small>Giữ âm trầm ổn định khi tai nghe đeo chưa khít</small></span><input type="checkbox" class="switch" data-bool="leak"></label>
+      <div class="row"><span>Trò chuyện nhanh<small>Tự chuyển sang xuyên âm khi bạn nói</small></span><select id="easyWait" aria-label="Thời gian chờ"><option value="0">Chờ 5 giây</option><option value="1">Chờ 10 giây</option><option value="2">Chờ 15 giây</option></select><input type="checkbox" class="switch" id="easyOn" aria-label="Trò chuyện nhanh"></div>
+      <div class="row"><span>Tự tắt nguồn<small>Khi không có thiết bị kết nối</small></span><select id="offIndex" aria-label="Thời gian tự tắt"><option value="0">10 phút</option><option value="1">20 phút</option><option value="2">30 phút</option><option value="3">60 phút</option></select><input type="checkbox" class="switch" id="offOn" aria-label="Tự tắt nguồn"></div>
+    </div>
+    <h3>Bảo vệ thính giác</h3>
+    <div class="rows">
+      <div class="row"><span>Giới hạn âm lượng</span><select id="limitDb" aria-label="Mức giới hạn"></select><input type="checkbox" class="switch" id="limitOn" aria-label="Giới hạn âm lượng"></div>
+      <label class="row"><span>Cập nhật mức âm lượng</span><select id="limitRefresh"><option value="0">Liên tục</option><option value="1">Mỗi 10 giây</option><option value="2">Mỗi phút</option></select></label>
+    </div>
+    <h3>Màn hình hộp sạc</h3>
+    <div class="rows" id="caseRows"></div>
+    <h3>Giao diện ứng dụng</h3>
+    <div class="rows">
+      <div class="row"><span>Màu nhấn</span><div id="accents" role="radiogroup" aria-label="Màu nhấn"></div></div>
+      <label class="row"><span>Kiểu sóng</span><select id="waveStyle"><option value="bars">Cột</option><option value="lines">Đường sóng</option><option value="rings">Vòng tròn</option></select></label>
+      <label class="row"><span>Sóng nhảy theo nhạc<small>Dùng mức âm lượng Windows đang phát, không thu âm</small></span><input type="checkbox" class="switch" data-flag="react"></label>
+      <label class="row"><span>Nền</span><select id="back"><option value="glow">Phát sáng</option><option value="plain">Phẳng</option><option value="black">Đen tuyền (khi dùng giao diện tối)</option></select></label>
+      <div class="row"><span>Phím tắt trong ứng dụng<small>1 Chống ồn, 2 Bình thường, 3 Xuyên âm, 4 Máy bay, M cửa sổ mini, F Sân khấu (S đổi khung cảnh)</small></span></div>
+      <label class="row"><span>Sáng hay tối</span><select id="theme"><option value="auto">Theo Windows</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label></div>
+    <h3>Tự động</h3>
+    <div class="rows">
+      <label class="row"><span>Phím tắt toàn Windows<small id="hotkeyHint"></small></span><input type="checkbox" class="switch" data-flag="hotkeys"></label>
+      <label class="row"><span>Chạy nền khi đóng cửa sổ<small>Giữ phím tắt và tự đổi cảnh hoạt động; mở lại bằng shortcut</small></span><input type="checkbox" class="switch" data-flag="background"></label>
+      <div class="row"><span>Thoát hẳn ứng dụng<small>Dừng cả phần chạy nền</small></span><button id="quit" type="button">Thoát</button></div>
+    </div>
+    <h3>Thông tin</h3>
+    <dl id="info"></dl>
+  </section>
+</main>
+
+<dialog id="confirm"><form method="dialog"><p></p><div class="inline"><button value="no">Hủy</button><button value="yes" class="primary">Tiếp tục</button></div></form></dialog>
+<dialog id="blind" aria-labelledby="blindTitle">
+  <h2 id="blindTitle">Nghe thử mù A/B</h2>
+  <form id="blindSetup">
+    <p>Bật một bài nhạc rồi chọn hai EQ. Bạn nghe 5 lượt mà không biết EQ nào đang phát, chỉ chọn bản hay hơn.</p>
+    <label>EQ thứ nhất<select id="blindA"></select></label>
+    <label>EQ thứ hai<select id="blindB"></select></label>
+    <div class="inline"><button type="button" data-close>Hủy</button><button class="primary">Bắt đầu</button></div>
+  </form>
+  <div id="tasteSetup" hidden>
+    <p>Bật một bài bạn thuộc rồi nghe 8 lượt, mỗi lượt hai bản. Ứng dụng dựa vào lựa chọn của bạn để dựng một EQ riêng.</p>
+    <div class="inline"><button type="button" data-close>Hủy</button><button type="button" class="primary" id="tasteStart">Bắt đầu</button></div>
+  </div>
+  <div id="blindRun" hidden>
+    <p id="blindRound"></p>
+    <div class="pair"><button type="button" data-hear="0">Nghe bản 1</button><button type="button" data-hear="1">Nghe bản 2</button></div>
+    <div class="pair"><button type="button" class="primary" data-like="0">Bản 1 hay hơn</button><button type="button" class="primary" data-like="1">Bản 2 hay hơn</button></div>
+    <div class="inline"><button type="button" data-close>Dừng và trả EQ cũ</button></div>
+  </div>
+  <div id="blindDone" hidden>
+    <p id="blindResult"></p>
+    <div class="inline"><button type="button" data-close>Giữ EQ cũ</button><button type="button" class="primary" id="blindUse"></button></div>
+  </div>
+</dialog>
+<dialog id="stage" aria-label="Sân khấu">
+  <canvas id="scene"></canvas>
+  <div class="hud">
+    <div><h2 id="stageMode"></h2><p id="stageLevel"></p></div>
+    <div class="seg" id="stageModes" role="radiogroup" aria-label="Chế độ"></div>
+    <div class="seg" id="stageStyles" role="radiogroup" aria-label="Khung cảnh"><button role="radio" data-style="galaxy">Thiên hà</button><button role="radio" data-style="ridge">Núi âm</button><button role="radio" data-style="aurora">Cực quang</button></div>
+    <button type="button" id="stageClose">Thoát</button>
+  </div>
+</dialog>
+<div id="toast" role="alert" hidden></div>
+<script src="app.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>
